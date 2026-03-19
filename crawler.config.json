@@ -1,0 +1,19 @@
+{
+  "seeds": ["https://quotes.toscrape.com/"],
+  "allowedDomains": ["quotes.toscrape.com"],
+  "maxPages": 100,
+  "concurrency": 5,
+  "requestDelayMs": 10000,
+  "timeoutMs": 15000,
+  "maxRetries": 3,
+  "retryBaseDelayMs": 500,
+  "maxResponseBytes": 2000000,
+  "respectRobotsTxt": true,
+  "includeQueryString": false,
+  "userAgent": "MyCrawler/1.0 (+https://quotes.toscrape.com/)",
+  "outputFile": "./data/pages.ndjson",
+  "stateFile": "./data/state.json",
+  "checkpointEvery": 10,
+  "clearOutputOnStart": false,
+  "logLevel": "info"
+}

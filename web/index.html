@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crawler Dashboard</title>
+    <style>
+      :root {
+        --bg: #f3f4ef;
+        --panel: #ffffff;
+        --text: #111827;
+        --muted: #4b5563;
+        --line: #d1d5db;
+        --brand: #0f766e;
+        --brand-2: #115e59;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 10% 10%, #d9f99d 0%, transparent 40%),
+          radial-gradient(circle at 90% 80%, #99f6e4 0%, transparent 35%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", sans-serif;
+      }
+
+      .page {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 28px 16px 40px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .title {
+        margin: 0;
+        font-size: 28px;
+        letter-spacing: 0.3px;
+      }
+
+      .subtitle {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .btn {
+        border: 0;
+        background: linear-gradient(120deg, var(--brand), var(--brand-2));
+        color: #fff;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .btn[disabled] {
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .value {
+        margin-top: 5px;
+        font-size: 20px;
+        font-weight: 600;
+      }
+
+      .table-wrap {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: auto;
+        background: var(--panel);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 900px;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+        padding: 10px;
+        font-size: 13px;
+      }
+
+      th {
+        background: #ecfdf5;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        word-break: break-all;
+      }
+
+      .status-success {
+        color: #047857;
+        font-weight: 600;
+      }
+
+      .status-fail {
+        color: #b91c1c;
+        font-weight: 600;
+      }
+
+      .status-skip {
+        color: #9a3412;
+        font-weight: 600;
+      }
+
+      .error {
+        color: #b91c1c;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="page">
+      <div class="header">
+        <div>
+          <h1 class="title">Crawler Data Dashboard</h1>
+          <div class="subtitle">Vue 单页 + API + SSE 实时更新</div>
+        </div>
+        <button class="btn" @click="refreshNow" :disabled="loading">
+          {{ loading ? "刷新中..." : "刷新数据" }}
+        </button>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="label">总记录数</div>
+          <div class="value">{{ total }}</div>
+        </div>
+        <div class="card">
+          <div class="label">最新版本号</div>
+          <div class="value">{{ revision }}</div>
+        </div>
+        <div class="card">
+          <div class="label">最近加载时间</div>
+          <div class="value" style="font-size: 14px">{{ lastLoadedAt || "-" }}</div>
+        </div>
+        <div class="card">
+          <div class="label">数据通道状态</div>
+          <div class="value" style="font-size: 14px">{{ channelStatus }}</div>
+        </div>
+      </div>
+
+      <div v-if="error" class="error">{{ error }}</div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>URL</th>
+              <th>结果</th>
+              <th>状态码</th>
+              <th>标题</th>
+              <th>错误</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in items" :key="item.id">
+              <td class="mono">{{ item.fetchedAt || "-" }}</td>
+              <td class="mono">{{ item.url }}</td>
+              <td>
+                <span :class="resultClass(item.result)">{{ item.result }}</span>
+              </td>
+              <td>{{ item.statusCode ?? "-" }}</td>
+              <td>{{ item.title || item.h1 || "-" }}</td>
+              <td class="mono">{{ item.error || "-" }}</td>
+            </tr>
+            <tr v-if="items.length === 0">
+              <td colspan="6">暂无数据。先运行爬虫：`npm run crawl`</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+  </html>
